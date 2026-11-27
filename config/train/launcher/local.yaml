@@ -7,7 +7,7 @@ defaults:
 wandb:
   enabled: False
   config:
-    entity: lewm
+    entity: null  # null = your default wandb entity; override with wandb.config.entity=...
     project: lewm
     name: ${output_model_name}
     id: ${subdir}

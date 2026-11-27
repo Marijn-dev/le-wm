@@ -26,6 +26,28 @@ If you find this code useful, please reference it in your paper:
 }
 ```
 
+## Fork notes: cable datasets
+
+Additions in this fork (original model/training code is unchanged):
+
+- `config/train/data/cable_dataset.yaml`, `config/train/data/cpu_test24.yaml`: data configs (frameskip 5, keys `pixels`, `action`, `proprio`).
+- `config/train/model/lewm_small.yaml`: smaller predictor/MLPs for quick local tests.
+- `config/train/launcher/local.yaml`: wandb `entity: null` (uses your default wandb entity).
+- Analysis scripts (all read data from `$STABLEWM_HOME/datasets`, checkpoints from `$STABLEWM_HOME/checkpoints`):
+  - `inspect_datasets.py`: list columns of every `.h5`.
+  - `visualize_samples.py`, `visualize_prediction_steps.py [--normalize]`: what the model sees/predicts per training sample.
+  - `encode_image.py`: load a checkpoint and encode frames.
+  - `train_decoder.py`: train a CNN decoder on the frozen model and plot reconstructions/rollouts.
+  These need `uv pip install hdf5plugin matplotlib scikit-learn`.
+
+Train on `cable_dataset.h5` with the original model and training settings:
+```bash
+export STABLEWM_HOME=/path/to/data          # contains datasets/cable_dataset.h5
+wandb login
+python train.py data=cable_dataset wandb.enabled=true wandb.config.project=lewm-cable \
+  output_model_name=lewm_cable subdir=cable_v1
+```
+
 ## Using the code
 This codebase builds on [stable-worldmodel](https://github.com/galilai-group/stable-worldmodel) for environment management, planning, and evaluation, and [stable-pretraining](https://github.com/galilai-group/stable-pretraining) for training. Together they reduce this repository to its core contribution: the model architecture and training objective.
 

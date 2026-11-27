@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+outputs/
+wandb/
+wandb_resume.json
+Users/
+.DS_Store
