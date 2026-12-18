@@ -11,6 +11,7 @@ from lightning.pytorch.loggers import WandbLogger
 from omegaconf import OmegaConf, open_dict
 
 from module import SIGReg
+from bilinear import bilinear_loss
 from utils import get_column_normalizer, get_img_preprocessor, SaveCkptCallback
 
 
@@ -43,6 +44,34 @@ def lejepa_forward(self, batch, stage, cfg):
     losses_dict = {f"{stage}/{k}": v.detach() for k, v in output.items() if "loss" in k}
     self.log_dict(losses_dict, on_step=True, sync_dist=True)
     return output
+
+def bilinear_forward(self, batch, stage, cfg):
+    """encode observations, fit the bilinear predictor + residual, and the analytic inverse."""
+
+    lcfg = cfg.loss.bilinear
+
+    # Replace NaN values with 0 (occurs at sequence boundaries)
+    batch["action"] = torch.nan_to_num(batch["action"], 0.0)
+
+    output = self.model.encode(batch)
+    losses = bilinear_loss(
+        self.model,
+        output["emb"],
+        output["act_emb"],
+        inv_weight=lcfg.inv_weight,
+        inv_target=lcfg.inv_target,
+        frameskip=cfg.data.dataset.frameskip,
+        res_rollout=lcfg.res_rollout,
+    )
+    output.update(losses)
+
+    losses_dict = {f"{stage}/{k}": v.detach() for k, v in output.items() if "loss" in k}
+    self.log_dict(losses_dict, on_step=True, sync_dist=True)
+    return output
+
+
+FORWARDS = {"lewm": lejepa_forward, "bilinear": bilinear_forward}
+
 
 @hydra.main(version_base=None, config_path="./config/train", config_name="lewm")
 def run(cfg):
@@ -97,7 +126,7 @@ def run(cfg):
     world_model = spt.Module(
         model = world_model,
         sigreg = SIGReg(**cfg.loss.sigreg.kwargs),
-        forward=partial(lejepa_forward, cfg=cfg),
+        forward=partial(FORWARDS[cfg.get("objective", "lewm")], cfg=cfg),
         optim=optimizers,
     )
 

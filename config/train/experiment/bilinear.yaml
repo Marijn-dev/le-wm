@@ -1,0 +1,27 @@
+# @package _global_
+# Bilinear world model instead of LeWM (ARPredictor + SIGReg). Settings from reproduce.py.
+#
+#   python train.py data=tworoom +experiment=bilinear loss.bilinear.inv_weight=0.1
+#
+# Per-task values used in reproduce.py:
+#   inv_weight:  pusht 30, cube 30, reacher 30, tworoom 0.1
+#   inv_target:  full, except reacher: coherent
+#   evaluated epoch (of 10): pusht 10, tworoom 5, reacher 2, cube 2
+defaults:
+  - override /model: bilinear
+
+objective: bilinear
+output_model_name: bilinear
+
+trainer:
+  max_epochs: 10
+
+optimizer:
+  lr: 1e-4
+  weight_decay: 1e-3
+
+loss:
+  bilinear:
+    inv_weight: 30.0 # lambda on the analytic-inverse action loss
+    inv_target: full # full | coherent (per-substep mean of the action chunk)
+    res_rollout: 2 # residual rollout steps; needs num_steps >= res_rollout + 2

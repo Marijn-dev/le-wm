@@ -91,7 +91,10 @@ def run(cfg: DictConfig):
         model.requires_grad_(False)
         model.interpolate_pos_encoding = True
         config = swm.PlanConfig(**cfg.plan_config)
-        solver = hydra.utils.instantiate(cfg.solver, model=model)
+        solver_kwargs = {"model": model}
+        if "action_scaler" in cfg.solver:  # e.g. the Gauss-Newton solver clamps in normalized action space
+            solver_kwargs["action_scaler"] = process.get("action")
+        solver = hydra.utils.instantiate(cfg.solver, **solver_kwargs)
         policy = swm.policy.WorldModelPolicy(
             solver=solver, config=config, process=process, transform=transform
         )

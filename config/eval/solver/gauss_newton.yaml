@@ -1,0 +1,21 @@
+# Damped Gauss-Newton planner from the bilinear world model (bilinear.GaussNewtonSolver).
+# Meant for checkpoints trained with +experiment=bilinear.
+#
+#   python eval.py --config-name=tworoom.yaml solver=gauss_newton policy=bilinear/weights_epoch_5.pt
+#
+# Defaults below are reproduce.py's TwoRoom settings. Other tasks:
+#   pusht, cube: max_iter=20 n_cands=0 coh_blocks=3 coh_sub=0
+#   reacher:     mode=exact max_iter=1 n_cands=0 init_greedy=1.0
+# The horizon and action block come from plan_config.
+_target_: bilinear.GaussNewtonSolver
+model: ???
+action_scaler: null # filled in by eval.py with the action StandardScaler
+mode: fdcoh # fdcoh | exact
+max_iter: 40
+n_cands: 16 # candidate sequences scored before the local solve (0 = off)
+cand_scale: 0.5
+coh_blocks: 0 # horizon blocks per finite-difference Jacobian (0 = all)
+coh_sub: -1 # coherent sub-dimension (0 = env action dim, -1 = 2)
+init_greedy: 0.0 # > 0: start from the analytic-inverse greedy plan
+device: "cuda"
+seed: ${seed}

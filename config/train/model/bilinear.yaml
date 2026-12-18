@@ -1,0 +1,38 @@
+# Bilinear world model: same ViT-tiny encoder + projector as LeWM, but the
+# transformer predictor is replaced by  z' = A z + Q(z) M a + r(z, a)  (bilinear.py).
+# Actions enter the predictor raw (identity action encoder), as frameskip-long chunks.
+_target_: jepa.JEPA
+
+encoder:
+  _target_: stable_pretraining.backbone.utils.vit_hf
+  size: tiny
+  patch_size: 14
+  image_size: ${img_size}
+  pretrained: false
+  use_mask_token: false
+
+predictor:
+  _target_: bilinear.Residual
+  base:
+    _target_: bilinear.Bilinear
+    embed_dim: ${embed_dim}
+    action_dim: ${model.action_encoder.input_dim} # frameskip * env action dim
+  dev_steps: ${data.dataset.frameskip}
+  hidden_dim: 1024 # residual MLP
+  depth: 3
+  init_scale: 0.1
+
+action_encoder:
+  _target_: torch.nn.Identity
+  input_dim: ??? # set by train.py; nn.Identity ignores it
+
+projector:
+  _target_: module.MLP
+  input_dim: ${embed_dim}
+  output_dim: ${embed_dim}
+  hidden_dim: 2048
+  norm_fn:
+    _target_: torch.nn.BatchNorm1d
+    _partial_: true
+
+pred_proj: null # no projection after the predictor
